@@ -12,6 +12,22 @@ import {
 } from "@/app/components/ui/Carousel";
 import { Badge } from "@/app/components/ui/Badge";
 
+// Cards are portrait (490 px tall, 290–380 px wide). Sanity crops each requested width to this
+// ratio around the hotspot, so the browser gets enough pixels for retina screens and the image is
+// compressed once (by the Sanity CDN), not again by the Next.js optimizer.
+const CARD_HEIGHT_PER_WIDTH = 5 / 3;
+
+const cardImageLoader =
+  (image: any) =>
+  ({ width, quality }: { width: number; quality?: number }) =>
+    urlForImage(image)!
+      .width(width)
+      .height(Math.round(width * CARD_HEIGHT_PER_WIDTH))
+      .fit("crop")
+      .auto("format")
+      .quality(quality ?? 80)
+      .url();
+
 export type MediaCard = {
   image?: any;
   title: string;
@@ -84,20 +100,13 @@ export default function MediaCardsCarousel({
                     {item.image && (
                       <div className="absolute inset-0">
                         <Image
-                          src={
-                            urlForImage(item.image)
-                              ?.width(800)
-                              .height(600)
-                              .fit("crop")
-                              .auto("format")
-                              .quality(90)
-                              .url() as string
-                          }
+                          src={urlForImage(item.image)?.url() as string}
+                          loader={cardImageLoader(item.image)}
                           alt={item.image?.alt || item.title}
                           fill
                           className="object-cover transition-transform duration-500 group-hover:scale-105"
-                          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 288px"
-                          quality={100}
+                          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 300px"
+                          quality={80}
                         />
                         <div className="absolute inset-0 bg-linear-to-t from-black/60 via-transparent to-transparent" />
                       </div>
