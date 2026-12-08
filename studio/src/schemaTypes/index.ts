@@ -11,6 +11,7 @@ import {product} from './documents/product'
 import {material} from './documents/material'
 import {order} from './documents/order'
 import {voucher} from './documents/voucher'
+import {withdrawal} from './documents/withdrawal'
 import {faq} from './documents/faq'
 import {legalDocument} from './documents/legalDocument'
 import {quote} from './objects/quote'
@@ -56,6 +57,7 @@ export const schemaTypes = [
   material,
   order,
   voucher,
+  withdrawal,
   faq,
   legalDocument,
   freeResource,

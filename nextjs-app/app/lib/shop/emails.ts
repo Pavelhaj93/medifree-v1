@@ -151,7 +151,9 @@ export function customerOrderEmail(data: OrderEmailData) {
       "Obchodní podmínky",
       `<p style="margin:0;font-size:14px;color:#5e7373;">Objednávka se řídí našimi obchodními podmínkami${
         legalLinks ? ` (${legalLinks})` : ""
-      }. Najdete v nich i poučení o odstoupení od smlouvy a reklamační řád. Na tento e-mail můžete odpovědět, pokud máte jakýkoli dotaz.</p>`,
+      }. Najdete v nich i poučení o odstoupení od smlouvy a reklamační řád. Od smlouvy můžete odstoupit online na stránce <a href="${escapeHtml(
+        withdrawalUrl(data.siteUrl),
+      )}" style="color:${BRAND};">Odstoupit od smlouvy</a>. Na tento e-mail můžete odpovědět, pokud máte jakýkoli dotaz.</p>`,
     ),
   );
 
@@ -211,5 +213,93 @@ export function adminOrderEmail(data: OrderEmailData) {
   return {
     subject: `Nová objednávka č. ${data.orderNumber}${what ? ` (${what})` : ""}`,
     html: layout("Nová objednávka z e-shopu", parts.join(""), data.siteUrl),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Withdrawal from a contract (§ 1830a OZ): acknowledgement for the customer, notice for Medifree.
+
+export const WITHDRAWAL_PATH = "/odstoupeni-od-smlouvy";
+
+export const withdrawalUrl = (siteUrl: string) => `${siteUrl.replace(/\/$/, "")}${WITHDRAWAL_PATH}`;
+
+/** "8. prosince 2026 v 14:05" in Czech time, whatever the server's time zone. */
+export function formatCzechDateTime(iso: string) {
+  const d = new Date(iso);
+  const date = new Intl.DateTimeFormat("cs-CZ", {
+    timeZone: "Europe/Prague",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(d);
+  const time = new Intl.DateTimeFormat("cs-CZ", {
+    timeZone: "Europe/Prague",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(d);
+  return `${date} v ${time}`;
+}
+
+export type WithdrawalEmailData = {
+  name: string;
+  email: string;
+  /** Order number or purchase date, as the customer typed it. */
+  order: string;
+  scope: "whole" | "partial";
+  items?: string | null;
+  reason?: string | null;
+  receivedAt: string;
+  siteUrl: string;
+  studioUrl?: string | null;
+};
+
+function withdrawalSummary(data: WithdrawalEmailData) {
+  const row = (label: string, value: string) =>
+    `<tr><td style="padding:6px 12px 6px 0;color:#5e7373;vertical-align:top;white-space:nowrap;">${escapeHtml(label)}</td>
+      <td style="padding:6px 0;">${value}</td></tr>`;
+  return `<table style="width:100%;border-collapse:collapse;font-size:15px;">
+    ${row("Přijato", escapeHtml(formatCzechDateTime(data.receivedAt)))}
+    ${row("Jméno", escapeHtml(data.name))}
+    ${row("E-mail", escapeHtml(data.email))}
+    ${row("Objednávka", escapeHtml(data.order))}
+    ${row("Rozsah", data.scope === "whole" ? "Celá objednávka" : "Jen některé položky")}
+    ${data.scope === "partial" && data.items ? row("Položky", escapeMultiline(data.items)) : ""}
+    ${data.reason ? row("Důvod", escapeMultiline(data.reason)) : ""}
+  </table>`;
+}
+
+export function withdrawalCustomerEmail(data: WithdrawalEmailData) {
+  const body = `
+    <p style="margin:0 0 8px;">Dobrý den,</p>
+    <p style="margin:0 0 8px;">potvrzujeme, že jsme <strong>${escapeHtml(
+      formatCzechDateTime(data.receivedAt),
+    )}</strong> přijali vaše odstoupení od smlouvy s tímto obsahem:</p>
+    ${section("Odstoupení od smlouvy", withdrawalSummary(data))}
+    ${section(
+      "Co bude dál",
+      `<p style="margin:0;">Peníze vám vrátíme do 14 dnů od přijetí odstoupení stejným způsobem, jakým jste
+        platili. Pokud jste dostali zboží, pošlete nám ho prosím zpět do 14 dnů; u zboží vracíme peníze, jakmile
+        ho dostaneme zpět nebo nám doložíte, že jste ho odeslali. Podrobnosti najdete v obchodních podmínkách.
+        Na tento e-mail můžete odpovědět, pokud máte jakýkoli dotaz.</p>`,
+    )}`;
+  return {
+    subject: `Potvrzení přijetí odstoupení od smlouvy (objednávka ${data.order}) – Medifree`,
+    html: layout("Odstoupení od smlouvy jsme přijali", body, data.siteUrl),
+  };
+}
+
+export function withdrawalAdminEmail(data: WithdrawalEmailData) {
+  const body = `
+    <p style="margin:0 0 8px;">Zákazník odstoupil od smlouvy přes formulář na webu. Potvrzení přijetí mu
+      odešlo automaticky. Vraťte peníze do 14 dnů (Stripe → Platby → Refund) a odpovězte mu na tento e-mail.</p>
+    ${section("Odstoupení od smlouvy", withdrawalSummary(data))}
+    ${
+      data.studioUrl
+        ? `<p style="margin:24px 0 0;"><a href="${escapeHtml(data.studioUrl)}" style="display:inline-block;background:${BRAND};color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none;">Otevřít v Sanity</a></p>`
+        : ""
+    }`;
+  return {
+    subject: `Odstoupení od smlouvy – ${data.name} (objednávka ${data.order})`,
+    html: layout("Odstoupení od smlouvy", body, data.siteUrl),
   };
 }
