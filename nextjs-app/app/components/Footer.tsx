@@ -4,6 +4,8 @@ import { sanityFetch } from "@/sanity/lib/live";
 import { companyQuery } from "@/sanity/queries/shop";
 
 const INFO_LINKS = [
+  // Required from 1. 1. 2027 (§ 1830a OZ): a clearly labelled withdrawal control on every page.
+  { href: "/odstoupeni-od-smlouvy", label: "Odstoupit od smlouvy" },
   { href: "/casto-kladene-otazky", label: "Časté dotazy" },
   { href: "/ochrana-osobnich-udaju", label: "Obchodní podmínky a reklamace" },
   { href: "/ochrana-osobnich-udaju", label: "Ochrana osobních údajů" },

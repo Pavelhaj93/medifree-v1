@@ -670,18 +670,38 @@ export type Faq = {
   answer: string;
 };
 
-export type ProductReference = {
-  _ref: string;
-  _type: "reference";
-  _weak?: boolean;
-  [internalGroqTypeReferenceTo]?: "product";
-};
-
 export type OrderReference = {
   _ref: string;
   _type: "reference";
   _weak?: boolean;
   [internalGroqTypeReferenceTo]?: "order";
+};
+
+export type Withdrawal = {
+  _id: string;
+  _type: "withdrawal";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  status?: "new" | "resolved";
+  receivedAt?: string;
+  customer?: {
+    name?: string;
+    email?: string;
+  };
+  orderNumber?: string;
+  order?: OrderReference;
+  scope?: "whole" | "partial";
+  items?: string;
+  reason?: string;
+  note?: string;
+};
+
+export type ProductReference = {
+  _ref: string;
+  _type: "reference";
+  _weak?: boolean;
+  [internalGroqTypeReferenceTo]?: "product";
 };
 
 export type Voucher = {
@@ -1327,8 +1347,9 @@ export type AllSanitySchemaTypes =
   | Slug
   | LegalDocument
   | Faq
-  | ProductReference
   | OrderReference
+  | Withdrawal
+  | ProductReference
   | Voucher
   | Order
   | Material

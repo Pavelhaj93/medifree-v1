@@ -1,4 +1,4 @@
-import {BasketIcon, CogIcon, PackageIcon, TagIcon} from '@sanity/icons'
+import {BasketIcon, CogIcon, PackageIcon, TagIcon, UndoIcon} from '@sanity/icons'
 import type {StructureBuilder, StructureResolver} from 'sanity/structure'
 import pluralize from 'pluralize-esm'
 import {SHOP_CATEGORIES, SHOP_CATEGORY_EXPR} from '../schemaTypes/templates'
@@ -10,7 +10,7 @@ import {SHOP_CATEGORIES, SHOP_CATEGORY_EXPR} from '../schemaTypes/templates'
  */
 
 const DISABLED_TYPES = ['settings', 'assist.instruction.context']
-const SHOP_TYPES = ['product', 'material', 'order', 'voucher']
+const SHOP_TYPES = ['product', 'material', 'order', 'voucher', 'withdrawal']
 
 const filteredList = (
   S: StructureBuilder,
@@ -113,6 +113,19 @@ const shop = (S: StructureBuilder) =>
                   filteredList(S, 'vouchers-all', 'Všechny', 'voucher', '_type == "voucher" && livemode == true', 'purchasedAt'),
                   S.divider(),
                   filteredList(S, 'vouchers-test', 'Testovací', 'voucher', '_type == "voucher" && livemode != true', 'purchasedAt'),
+                ]),
+            ),
+          S.listItem()
+            .id('withdrawals')
+            .title('Odstoupení od smlouvy')
+            .icon(UndoIcon)
+            .child(
+              S.list()
+                .title('Odstoupení od smlouvy')
+                .items([
+                  filteredList(S, 'withdrawals-new', 'Nová', 'withdrawal', '_type == "withdrawal" && status == "new"', 'receivedAt'),
+                  filteredList(S, 'withdrawals-resolved', 'Vyřízená', 'withdrawal', '_type == "withdrawal" && status == "resolved"', 'receivedAt'),
+                  filteredList(S, 'withdrawals-all', 'Všechna', 'withdrawal', '_type == "withdrawal"', 'receivedAt'),
                 ]),
             ),
         ]),
